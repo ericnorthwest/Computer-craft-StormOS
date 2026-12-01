@@ -139,6 +139,12 @@ local function run()
             end
         end
 
+        -- Ensure CraftOS actually runs the user startup hook on every boot.
+        if settings and settings.set then
+            settings.set("shell.allow_startup", true)
+            settings.save()
+        end
+
         fs.copy(TARGET .. "/startup.lua", "/startup.lua")
     end)
 
