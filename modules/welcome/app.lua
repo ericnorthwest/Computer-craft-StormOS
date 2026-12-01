@@ -18,11 +18,10 @@ return function(ctx)
         foreground = colors.gray,
     })
     local button = frame:addButton({
-        x = 2, y = 8, width = math.min(18, width - 3), height = 1,
+        x = 2, y = 7, width = math.min(18, width - 3), height = 1,
         text = "Open Terminal",
         background = colors.gray,
         foreground = colors.black,
     })
-    button:addBorder(colors.gray)
     button:onClick(function() ctx.openApp("terminal") end)
 end

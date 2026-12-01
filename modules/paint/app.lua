@@ -52,7 +52,6 @@ return function(ctx)
         background = colors.gray,
         foreground = colors.black,
     })
-    clear:addBorder(colors.gray)
     clear:onClick(function()
         for _, cell in ipairs(cells) do cell.background = colors.black end
         status.text = "Canvas cleared."

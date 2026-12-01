@@ -1,5 +1,5 @@
 -- Windows 3.1-inspired Program Manager desktop.
--- Basalt 2.5 handles all widget rendering and event routing.
+-- Borders are built from ordinary Basalt Frames for older Basalt 2.5 compatibility.
 local Desktop = {}
 
 local function addLabel(parent, x, y, width, text, foreground, background)
@@ -14,6 +14,16 @@ local function shorten(text, width)
     if #text <= width then return text end
     if width <= 1 then return text:sub(1, width) end
     return text:sub(1, width - 1) .. "."
+end
+
+local function addBevel(parent, x, y, width, height, highlight, shadow, z)
+    if width < 2 or height < 2 then return end
+    local level = z or 20
+
+    parent:addFrame({ x = x, y = y, width = width, height = 1, background = highlight, foreground = highlight, z = level })
+    parent:addFrame({ x = x, y = y + 1, width = 1, height = height - 1, background = highlight, foreground = highlight, z = level })
+    parent:addFrame({ x = x + 1, y = y + height - 1, width = width - 1, height = 1, background = shadow, foreground = shadow, z = level })
+    parent:addFrame({ x = x + width - 1, y = y + 1, width = 1, height = height - 2, background = shadow, foreground = shadow, z = level })
 end
 
 function Desktop.start(options)
@@ -48,31 +58,31 @@ function Desktop.start(options)
         foreground = theme.panelText,
         z = 5,
     })
-    program:addBorder(theme.border)
+    addBevel(program, 1, 1, managerWidth, managerHeight, theme.highlight, theme.shadow, 40)
 
     program:addLabel({
-        x = 2, y = 1, width = managerWidth - 3, height = 1,
+        x = 2, y = 2, width = managerWidth - 3, height = 1,
         text = " Program Manager - StormOS",
         foreground = theme.titleText,
         background = theme.titleActive,
     })
 
     local menuBar = program:addFrame({
-        x = 2, y = 2, width = managerWidth - 2, height = 1,
+        x = 2, y = 3, width = managerWidth - 2, height = 1,
         background = theme.window,
         foreground = theme.panelText,
         z = 6,
     })
 
     local group = program:addFrame({
-        x = 2, y = 4,
+        x = 2, y = 5,
         width = managerWidth - 4,
-        height = managerHeight - 6,
+        height = managerHeight - 7,
         background = theme.window,
         foreground = theme.panelText,
         z = 6,
     })
-    group:addBorder(theme.border)
+    addBevel(group, 1, 1, group:getWidth(), group:getHeight(), theme.highlight, theme.shadow, 40)
     addLabel(group, 2, 1, group:getWidth() - 3, "Main", theme.titleText, theme.titleInactive)
 
     local apps = loader:list()
@@ -93,22 +103,22 @@ function Desktop.start(options)
     local function showPopup(x, entries)
         closePopup()
         local popupWidth = math.min(19, managerWidth - 4)
-        local popupHeight = #entries + 1
+        local popupHeight = #entries + 2
         local popupX = math.max(1, math.min(x, managerWidth - popupWidth - 1))
         menuPopup = program:addFrame({
-            x = popupX, y = 3,
+            x = popupX, y = 4,
             width = popupWidth, height = popupHeight,
             background = theme.window,
             foreground = theme.panelText,
             z = 1000,
         })
-        menuPopup:addBorder(theme.border)
+        addBevel(menuPopup, 1, 1, popupWidth, popupHeight, theme.highlight, theme.shadow, 1001)
 
         for index, entry in ipairs(entries) do
             local button = menuPopup:addButton({
-                x = 1, y = index,
-                width = popupWidth - 2, height = 1,
-                text = shorten(entry.label, popupWidth - 2),
+                x = 2, y = index + 1,
+                width = popupWidth - 3, height = 1,
+                text = shorten(entry.label, popupWidth - 3),
                 background = theme.window,
                 foreground = theme.panelText,
             })
@@ -179,7 +189,6 @@ function Desktop.start(options)
         end
     end
 
-    -- Narrow icons fit more entries into the compact Main group.
     local groupWidth = group:getWidth()
     local groupHeight = group:getHeight()
     local iconWidth, iconHeight = 10, 2
@@ -201,7 +210,6 @@ function Desktop.start(options)
                 background = theme.button,
                 foreground = theme.buttonText,
             })
-            button:addBorder(theme.buttonBorder)
             button:onClick(function() openApp(app.id) end)
         end
     end

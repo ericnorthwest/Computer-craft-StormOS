@@ -1,6 +1,16 @@
 -- Compact classic window manager for the StormOS Program Manager.
+-- Uses only baseline Basalt frame/button operations (no addBorder extension).
 local WindowManager = {}
 WindowManager.__index = WindowManager
+
+local function addBevel(parent, x, y, width, height, highlight, shadow, z)
+    if width < 2 or height < 2 then return end
+    local level = z or 20
+    parent:addFrame({ x = x, y = y, width = width, height = 1, background = highlight, foreground = highlight, z = level })
+    parent:addFrame({ x = x, y = y + 1, width = 1, height = height - 1, background = highlight, foreground = highlight, z = level })
+    parent:addFrame({ x = x + 1, y = y + height - 1, width = width - 1, height = 1, background = shadow, foreground = shadow, z = level })
+    parent:addFrame({ x = x + width - 1, y = y + 1, width = 1, height = height - 2, background = shadow, foreground = shadow, z = level })
+end
 
 function WindowManager.new(root, theme, loader, basalt)
     return setmetatable({
@@ -118,10 +128,10 @@ function WindowManager:open(id)
             { x = 1, y = 1, width = math.max(1, width - 5), height = 1 },
         },
     })
-    win:addBorder(self.theme.border)
+    addBevel(win, 1, 1, width, height, self.theme.highlight, self.theme.shadow, self.z + 10)
 
     local titleBar = win:addFrame({
-        x = 2, y = 1,
+        x = 2, y = 2,
         width = width - 2, height = 1,
         background = self.theme.titleActive,
         foreground = self.theme.titleText,
@@ -129,32 +139,30 @@ function WindowManager:open(id)
 
     local titleText = titleBar:addLabel({
         x = 1, y = 1,
-        width = math.max(1, width - 8), height = 1,
+        width = math.max(1, width - 10), height = 1,
         text = manifest.name,
         foreground = self.theme.titleText,
         background = self.theme.titleActive,
     })
 
     local minimize = titleBar:addButton({
-        x = width - 7, y = 1, width = 2, height = 1,
+        x = width - 8, y = 1, width = 2, height = 1,
         text = "_",
         foreground = self.theme.buttonText,
         background = self.theme.button,
     })
-    minimize:addBorder(self.theme.buttonBorder)
 
     local close = titleBar:addButton({
-        x = width - 4, y = 1, width = 2, height = 1,
+        x = width - 5, y = 1, width = 2, height = 1,
         text = "X",
         foreground = self.theme.buttonText,
         background = self.theme.button,
     })
-    close:addBorder(self.theme.buttonBorder)
 
     local content = win:addFrame({
-        x = 2, y = 2,
+        x = 2, y = 3,
         width = math.max(1, width - 2),
-        height = math.max(1, height - 2),
+        height = math.max(1, height - 3),
         background = self.theme.window,
         foreground = self.theme.panelText,
     })
