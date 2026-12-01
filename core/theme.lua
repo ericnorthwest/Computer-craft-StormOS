@@ -1,0 +1,21 @@
+-- StormOS theme. Colors are native CC:Tweaked palette entries.
+return {
+    desktop = colors.blue,
+    panel = colors.lightGray,
+    panelText = colors.black,
+    titleActive = colors.blue,
+    titleInactive = colors.gray,
+    titleText = colors.white,
+    accent = colors.cyan,
+    taskbar = colors.lightGray,
+    taskbarText = colors.black,
+    button = colors.gray,
+    buttonText = colors.black,
+    buttonActive = colors.blue,
+    buttonActiveText = colors.white,
+    window = colors.white,
+    border = colors.gray,
+    success = colors.lime,
+    warning = colors.yellow,
+    error = colors.red,
+}

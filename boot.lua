@@ -1,0 +1,73 @@
+-- StormOS boot entry point.
+local ROOT = rawget(_G, "STORMOS_ROOT") or "/StormOS"
+
+local function centered(terminal, y, text, foreground, background)
+    local width = terminal.getSize()
+    local x = math.max(1, math.floor((width - #text) / 2) + 1)
+    terminal.setCursorPos(x, y)
+    if foreground then terminal.setTextColor(foreground) end
+    if background then terminal.setBackgroundColor(background) end
+    terminal.write(text)
+end
+
+local function bootSplash()
+    local terminal = term.current()
+    local width, height = terminal.getSize()
+    terminal.setCursorBlink(false)
+    terminal.setBackgroundColor(colors.black)
+    terminal.setTextColor(colors.white)
+    terminal.clear()
+
+    centered(terminal, math.max(2, math.floor(height / 2) - 2), "STORMOS", colors.white, colors.black)
+    centered(terminal, math.max(3, math.floor(height / 2)), "PERSONAL COMPUTER ENVIRONMENT", colors.lightBlue, colors.black)
+
+    local barWidth = math.max(8, math.min(28, width - 8))
+    local startX = math.floor((width - barWidth) / 2) + 1
+    local y = math.min(height - 2, math.floor(height / 2) + 3)
+    terminal.setCursorPos(startX, y)
+    terminal.setTextColor(colors.gray)
+    terminal.write("[" .. string.rep("-", barWidth) .. "]")
+
+    for step = 1, barWidth do
+        terminal.setCursorPos(startX + step, y)
+        terminal.setTextColor(colors.cyan)
+        terminal.write("#")
+        sleep(0.025)
+    end
+
+    sleep(0.15)
+    terminal.setBackgroundColor(colors.black)
+    terminal.clear()
+end
+
+local function showFatal(message)
+    local terminal = term.current()
+    terminal.setBackgroundColor(colors.black)
+    terminal.setTextColor(colors.white)
+    terminal.clear()
+    terminal.setCursorPos(2, 2)
+    terminal.setTextColor(colors.red)
+    print("StormOS startup error")
+    terminal.setTextColor(colors.white)
+    print(tostring(message))
+    print("")
+    print("Check the installation and Basalt library.")
+    print("Press any key to return to CraftOS.")
+    os.pullEvent("key")
+end
+
+local ok, err = pcall(function()
+    bootSplash()
+
+    package.path = ROOT .. "/lib/?.lua;" .. ROOT .. "/?.lua;" ..
+        ROOT .. "/?/init.lua;" .. package.path
+
+    local basalt = require("basalt")
+    local desktop = require("core.desktop")
+    desktop.start({
+        root = ROOT,
+        basalt = basalt,
+    })
+end)
+
+if not ok then showFatal(err) end
