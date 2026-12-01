@@ -1,153 +1,176 @@
--- StormOS bootstrap installer.
--- Install with: wget run https://raw.githubusercontent.com/ericnorthwest/Computer-craft-StormOS/main/installer.lua
+-- StormOS minimal installer for CC:Tweaked.
+-- Run: wget run https://raw.githubusercontent.com/ericnorthwest/Computer-craft-StormOS/main/installer.lua
 
 local REPO = "https://raw.githubusercontent.com/ericnorthwest/Computer-craft-StormOS/main/"
-local BASALT_INSTALLER = "https://basalt.madefor.cc/2.5/install.lua"
+local TARGET = "/StormOS"
+local STAGE = "/StormOS.installing"
 
 local FILES = {
     "boot.lua",
-    "core/theme.lua",
-    "core/app_loader.lua",
-    "core/window_manager.lua",
-    "core/desktop.lua",
-    "modules/welcome/manifest.lua",
-    "modules/welcome/app.lua",
-    "modules/terminal/manifest.lua",
-    "modules/terminal/app.lua",
-    "modules/paint/manifest.lua",
-    "modules/paint/app.lua",
-    "modules/files/manifest.lua",
-    "modules/files/app.lua",
-    "modules/about/manifest.lua",
-    "modules/about/app.lua",
+    "startup.lua",
+    "bin/printer.lua",
+    "lib/png.lua",
 }
 
-local function say(text)
-    print("[StormOS Setup] " .. text)
+local function writeLine(text, colour)
+    if colour and term.isColor() then term.setTextColor(colour) end
+    print(text)
+    if colour and term.isColor() then term.setTextColor(colors.white) end
 end
 
 local function writeFile(path, content)
     local directory = fs.getDir(path)
     if directory ~= "" then fs.makeDir(directory) end
-    local handle, err = fs.open(path, "w")
-    if not handle then error("Cannot write " .. path .. ": " .. tostring(err), 0) end
-    handle.write(content)
-    handle.close()
+
+    local file, err = fs.open(path, "w")
+    if not file then error("Cannot write " .. path .. ": " .. tostring(err), 0) end
+    file.write(content)
+    file.close()
 end
 
-local function progress(done, total, label)
-    local width = 24
-    local ratio = total > 0 and done / total or 1
-    local filled = math.floor(width * ratio)
-    term.clearLine()
-    write(("[%s%s] %3d%%"):format(string.rep("#", filled), string.rep("-", width - filled), math.floor(ratio * 100)))
-    print("  " .. label)
+local function stamp()
+    if os.epoch then
+        local ok, value = pcall(os.epoch, "utc")
+        if ok and value then return tostring(value) end
+    end
+    return tostring(math.floor(os.clock() * 1000))
 end
 
-if not http then
-    error("HTTP API is disabled in CC:Tweaked. Enable HTTP in computercraft-server.toml.", 0)
-end
-
-term.setCursorBlink(false)
-term.clear()
-print("  _____ _                   ____  _____")
-print(" / ____| |                 / __ \\/ ____|")
-print("| (___ | |_ ___  _ __ _ __| |  | | (___")
-print(" \\___ \\| __/ _ \\| '__| '_ \\ |  | |\\___ \\")
-print(" ____) | || (_) | |  | | | | |__| |____) |")
-print("|_____/ \\__\\___/|_|  |_| |_|\\____/|_____/")
-print("")
-print("StormOS Network Setup")
-print("")
-
-write("Installation directory [/StormOS]: ")
-local requested = read()
-if requested == "" then requested = "/StormOS" end
-
-local target = fs.combine("/", requested)
-if target == "/" or target == "" then
-    error("StormOS cannot be installed over the computer root.", 0)
-end
-
-local stage = target .. ".installing"
-if fs.exists(stage) then fs.delete(stage) end
-fs.makeDir(stage)
-fs.makeDir(stage .. "/lib")
-
-say("Downloading Basalt 2.5 GUI framework...")
-local basaltOK = shell.run("wget", "run", BASALT_INSTALLER, "minified", stage .. "/lib/basalt.lua")
-if not basaltOK or not fs.exists(stage .. "/lib/basalt.lua") then
-    fs.delete(stage)
-    error("Basalt download failed. Check HTTP access and try again.", 0)
-end
-
-say("Downloading StormOS system files...")
-for index, relative in ipairs(FILES) do
+local function download(relative)
     local response, err = http.get(REPO .. relative)
     if not response then
-        fs.delete(stage)
-        error("Download failed: " .. relative .. " (" .. tostring(err) .. ")", 0)
+        error("Download failed for " .. relative .. ": " .. tostring(err), 0)
     end
 
     local body = response.readAll()
     response.close()
+
     if type(body) ~= "string" or #body == 0 then
-        fs.delete(stage)
-        error("Empty response while downloading " .. relative, 0)
+        error("The downloaded file is empty: " .. relative, 0)
     end
 
-    writeFile(stage .. "/" .. relative, body)
-    progress(index, #FILES, relative)
+    return body
 end
 
-say("Installing files...")
-fs.makeDir(target)
-fs.makeDir(target .. "/lib")
-for _, relative in ipairs(FILES) do
-    local source = stage .. "/" .. relative
-    local destination = target .. "/" .. relative
-    fs.makeDir(fs.getDir(destination))
-    if fs.exists(destination) then fs.delete(destination) end
-    fs.move(source, destination)
+local function progress(done, total, label)
+    local width = 24
+    local ratio = done / total
+    local filled = math.floor(width * ratio)
+    local bar = string.rep("#", filled) .. string.rep("-", width - filled)
+
+    term.setCursorPos(1, select(2, term.getCursorPos()))
+    term.clearLine()
+    write(string.format("[%s] %3d%%  %s", bar, math.floor(ratio * 100), label))
 end
 
-if fs.exists(target .. "/lib/basalt.lua") then fs.delete(target .. "/lib/basalt.lua") end
-fs.move(stage .. "/lib/basalt.lua", target .. "/lib/basalt.lua")
-fs.delete(stage)
+local function run()
+    if not http then
+        error("HTTP is disabled. Enable it in the CC:Tweaked server configuration.", 0)
+    end
 
-local rootLauncher = ([[
--- StormOS startup launcher. Generated by the StormOS installer.
-_G.STORMOS_ROOT = %q
-local ok, err = pcall(dofile, %q .. "/boot.lua")
-if not ok then
+    term.setCursorBlink(false)
     term.setBackgroundColor(colors.black)
     term.setTextColor(colors.white)
     term.clear()
-    term.setCursorPos(2, 2)
-    print("StormOS could not start:")
-    print(tostring(err))
+
+    print("================================")
+    print("          STORMOS SETUP")
+    print("================================")
     print("")
-    print("Run 'stormos' after fixing the problem.")
+    print("This will install StormOS to " .. TARGET .. ".")
+    print("Your existing startup.lua and StormOS folder")
+    print("will be backed up before replacement.")
+    print("")
+
+    if fs.exists(TARGET) then
+        write("An existing StormOS folder was found. Replace it? [y/N]: ")
+        local answer = read()
+        if answer:lower() ~= "y" then
+            print("Installation cancelled.")
+            return
+        end
+    end
+
+    print("")
+    print("Downloading system files...")
+    if fs.exists(STAGE) then fs.delete(STAGE) end
+    fs.makeDir(STAGE)
+
+    local ok, err = pcall(function()
+        for index, relative in ipairs(FILES) do
+            local body = download(relative)
+            writeFile(fs.combine(STAGE, relative), body)
+            progress(index, #FILES, relative)
+        end
+    end)
+
+    if not ok then
+        if fs.exists(STAGE) then fs.delete(STAGE) end
+        error(err, 0)
+    end
+
+    print("")
+    print("")
+    print("Installing...")
+
+    local backup = nil
+    local startupBackup = nil
+
+    local installOK, installErr = pcall(function()
+        if fs.exists(TARGET) then
+            backup = TARGET .. ".backup-" .. stamp()
+            fs.move(TARGET, backup)
+        end
+
+        fs.move(STAGE, TARGET)
+
+        if fs.exists("/startup.lua") then
+            local oldFile = fs.open("/startup.lua", "r")
+            local oldText = oldFile and oldFile.read(256) or ""
+            if oldFile then oldFile.close() end
+
+            local isStormOS = oldText and oldText:find("STORMOS_ROOT", 1, true)
+            if not isStormOS then
+                startupBackup = "/startup.lua.stormos-backup"
+                if fs.exists(startupBackup) then
+                    startupBackup = startupBackup .. "-" .. stamp()
+                end
+                fs.copy("/startup.lua", startupBackup)
+            end
+        end
+
+        fs.copy(TARGET .. "/startup.lua", "/startup.lua")
+    end)
+
+    if not installOK then
+        if fs.exists(STAGE) then fs.delete(STAGE) end
+        if fs.exists(TARGET) then fs.delete(TARGET) end
+        if backup and fs.exists(backup) then fs.move(backup, TARGET) end
+        error("Installation failed: " .. tostring(installErr), 0)
+    end
+
+    term.setBackgroundColor(colors.black)
+    term.setTextColor(colors.lime)
+    term.clear()
+    term.setCursorPos(2, 3)
+    print("StormOS installed successfully.")
+    term.setTextColor(colors.white)
+    print("")
+    print("Location: " .. TARGET)
+    print("Startup:  /startup.lua")
+    if backup then print("Old files: " .. backup) end
+    if startupBackup then print("Old startup: " .. startupBackup) end
+    print("")
+    print("Restart the computer to start StormOS:")
+    print("  reboot")
 end
-]]):format(target, target)
 
-if fs.exists("/startup.lua") and not fs.exists("/startup.lua.stormos-backup") then
-    fs.copy("/startup.lua", "/startup.lua.stormos-backup")
-    say("Previous startup.lua saved as /startup.lua.stormos-backup")
+local ok, err = pcall(run)
+if not ok then
+    term.setBackgroundColor(colors.black)
+    term.setTextColor(colors.red)
+    print("")
+    print("StormOS installer error:")
+    term.setTextColor(colors.white)
+    print(tostring(err))
 end
-
-writeFile("/startup.lua", rootLauncher)
-writeFile("/stormos.lua", rootLauncher)
-
-term.setBackgroundColor(colors.black)
-term.setTextColor(colors.lime)
-term.clear()
-term.setCursorPos(2, 3)
-print("StormOS installed successfully!")
-term.setTextColor(colors.white)
-print("")
-print("Location: " .. target)
-print("GUI:      Basalt 2.5")
-print("")
-print("Run 'reboot' to start StormOS.")
-print("Or run 'stormos' to start it now.")
