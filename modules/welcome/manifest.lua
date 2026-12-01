@@ -1,8 +1,8 @@
 return {
     id = "welcome",
     name = "Welcome",
-    icon = "S",
+    icon = "W",
     description = "Welcome to the StormOS desktop.",
     order = 1,
-    window = { width = 40, height = 13 },
+    window = { width = 32, height = 10 },
 }

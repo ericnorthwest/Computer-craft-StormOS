@@ -39,11 +39,24 @@ return function(ctx)
             background = color,
             foreground = colors.black,
         })
-        button:onClick(function()
-            setSelected(color)
-        end)
+        button:onClick(function() setSelected(color) end)
         table.insert(paletteButtons, button)
     end
+
+    local clear = frame:addButton({
+        x = math.max(2, width - 9),
+        y = 2,
+        width = 8,
+        height = 1,
+        text = "Clear",
+        background = colors.gray,
+        foreground = colors.black,
+    })
+    clear:addBorder(colors.gray)
+    clear:onClick(function()
+        for _, cell in ipairs(cells) do cell.background = colors.black end
+        status.text = "Canvas cleared."
+    end)
 
     local columns = math.max(4, math.min(10, math.floor((width - 3) / 3)))
     local rows = math.max(2, math.min(5, height - 7))
@@ -58,26 +71,8 @@ return function(ctx)
                 background = colors.black,
                 foreground = colors.white,
             })
-            cell:onClick(function(self)
-                self.background = selected
-            end)
+            cell:onClick(function(self) self.background = selected end)
             table.insert(cells, cell)
         end
     end
-
-    local clear = frame:addButton({
-        x = math.max(2, width - 9),
-        y = 3,
-        width = 8,
-        height = 1,
-        text = "Clear",
-        background = colors.gray,
-        foreground = colors.black,
-    })
-    clear:onClick(function()
-        for _, cell in ipairs(cells) do
-            cell.background = colors.black
-        end
-        status.text = "Canvas cleared."
-    end)
 end

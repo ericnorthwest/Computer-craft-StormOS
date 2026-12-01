@@ -1,4 +1,4 @@
--- Basalt-backed window manager.
+-- Compact classic window manager for the StormOS Program Manager.
 local WindowManager = {}
 WindowManager.__index = WindowManager
 
@@ -10,18 +10,15 @@ function WindowManager.new(root, theme, loader, basalt)
         basalt = basalt,
         windows = {},
         order = {},
-        z = 20,
-        onChange = nil,
+        z = 100,
     }, WindowManager)
 end
 
-function WindowManager:setChangeHandler(callback)
-    self.onChange = callback
-end
-
-function WindowManager:_changed()
-    if self.onChange then
-        pcall(self.onChange, self:list())
+function WindowManager:_applyFocus(activeId)
+    for id, item in pairs(self.windows) do
+        local color = id == activeId and self.theme.titleActive or self.theme.titleInactive
+        if item.titleBar then item.titleBar.background = color end
+        if item.titleText then item.titleText.background = color end
     end
 end
 
@@ -37,11 +34,13 @@ end
 function WindowManager:focus(id)
     local item = self.windows[id]
     if not item then return end
-    self.z = self.z + 1
+    self.z = self.z + 2
+    item.shadow.z = self.z - 1
     item.frame.z = self.z
     item.minimized = false
+    item.shadow.visible = true
     item.frame.visible = true
-    self:_changed()
+    self:_applyFocus(id)
 end
 
 function WindowManager:restore(id)
@@ -53,16 +52,14 @@ function WindowManager:minimize(id)
     if not item then return end
     item.minimized = true
     item.frame.visible = false
-    self:_changed()
+    item.shadow.visible = false
 end
 
 function WindowManager:close(id)
     local item = self.windows[id]
     if not item then return end
-
-    if item.frame and item.frame.destroy then
-        item.frame:destroy()
-    end
+    if item.frame and item.frame.destroy then item.frame:destroy() end
+    if item.shadow and item.shadow.destroy then item.shadow:destroy() end
     self.windows[id] = nil
 
     for index, value in ipairs(self.order) do
@@ -72,7 +69,8 @@ function WindowManager:close(id)
         end
     end
 
-    self:_changed()
+    local nextId = self.order[#self.order]
+    if nextId then self:focus(nextId) end
 end
 
 function WindowManager:open(id)
@@ -88,62 +86,76 @@ function WindowManager:open(id)
     local manifest = loaded.manifest
     local requested = manifest.window or {}
     local rootWidth, rootHeight = self.root:getWidth(), self.root:getHeight()
-    local width = math.min(requested.width or 38, math.max(20, rootWidth - 2))
-    local height = math.min(requested.height or 13, math.max(8, rootHeight - 2))
-    local x = math.max(1, math.floor((rootWidth - width) / 2) + 1)
-    local y = math.max(1, math.floor((rootHeight - height) / 2) + 1)
+    local width = math.min(requested.width or 32, math.max(18, rootWidth - 4))
+    local height = math.min(requested.height or 10, math.max(7, rootHeight - 3))
+    width = math.min(width, rootWidth)
+    height = math.min(height, rootHeight)
 
-    self.z = self.z + 1
+    local offset = (#self.order % 4) * 2
+    local x = math.max(1, math.min(rootWidth - width + 1,
+        math.floor((rootWidth - width) / 2) + 1 + offset))
+    local y = math.max(1, math.min(rootHeight - height + 1,
+        math.floor((rootHeight - height) / 2) + 1 + offset))
+
+    self.z = self.z + 2
+    local shadow = self.root:addFrame({
+        x = math.min(rootWidth - width + 1, x + 1),
+        y = math.min(rootHeight - height + 1, y + 1),
+        width = width, height = height,
+        background = self.theme.shadow,
+        foreground = self.theme.shadow,
+        z = self.z - 1,
+    })
+
     local win = self.root:addFrame({
-        x = x,
-        y = y,
-        width = width,
-        height = height,
+        x = x, y = y,
+        width = width, height = height,
         z = self.z,
         background = self.theme.window,
         foreground = self.theme.panelText,
         draggable = true,
         draggingMap = {
-            { x = 1, y = 1, width = math.max(1, width - 3), height = 1 },
+            { x = 1, y = 1, width = math.max(1, width - 5), height = 1 },
         },
     })
+    win:addBorder(self.theme.border)
 
-    win:addLabel({
-        x = 2,
-        y = 1,
-        width = math.max(1, width - 4),
-        height = 1,
-        text = " " .. manifest.name,
+    local titleBar = win:addFrame({
+        x = 2, y = 1,
+        width = width - 2, height = 1,
+        background = self.theme.titleActive,
+        foreground = self.theme.titleText,
+    })
+
+    local titleText = titleBar:addLabel({
+        x = 1, y = 1,
+        width = math.max(1, width - 8), height = 1,
+        text = manifest.name,
         foreground = self.theme.titleText,
         background = self.theme.titleActive,
     })
 
-    local minimize = win:addButton({
-        x = width - 2,
-        y = 1,
-        width = 1,
-        height = 1,
+    local minimize = titleBar:addButton({
+        x = width - 7, y = 1, width = 2, height = 1,
         text = "_",
-        foreground = self.theme.titleText,
-        background = self.theme.titleActive,
+        foreground = self.theme.buttonText,
+        background = self.theme.button,
     })
+    minimize:addBorder(self.theme.buttonBorder)
 
-    local close = win:addButton({
-        x = width - 1,
-        y = 1,
-        width = 2,
-        height = 1,
+    local close = titleBar:addButton({
+        x = width - 4, y = 1, width = 2, height = 1,
         text = "X",
-        foreground = self.theme.titleText,
-        background = colors.red,
+        foreground = self.theme.buttonText,
+        background = self.theme.button,
     })
+    close:addBorder(self.theme.buttonBorder)
 
     local content = win:addFrame({
-        x = 2,
-        y = 2,
+        x = 2, y = 2,
         width = math.max(1, width - 2),
         height = math.max(1, height - 2),
-        background = self.theme.panel,
+        background = self.theme.window,
         foreground = self.theme.panelText,
     })
 
@@ -151,19 +163,17 @@ function WindowManager:open(id)
         id = id,
         name = manifest.name,
         frame = win,
+        shadow = shadow,
+        titleBar = titleBar,
+        titleText = titleText,
         content = content,
         minimized = false,
     }
     self.windows[id] = item
     table.insert(self.order, id)
 
-    minimize:onClick(function()
-        self:minimize(id)
-    end)
-    close:onClick(function()
-        self:close(id)
-    end)
-
+    minimize:onClick(function() self:minimize(id) end)
+    close:onClick(function() self:close(id) end)
     win:onFocus(function()
         if self.windows[id] then self:focus(id) end
     end)
@@ -186,16 +196,15 @@ function WindowManager:open(id)
     local ok, mountError = pcall(loaded.module.mount, context)
     if not ok then
         content:addLabel({
-            x = 2,
-            y = 2,
+            x = 2, y = 2,
             width = math.max(1, width - 6),
             height = 4,
             text = "Application error:\n" .. tostring(mountError),
-            foreground = colors.red,
+            foreground = self.theme.error,
         })
     end
 
-    self:_changed()
+    self:_applyFocus(id)
     return true
 end
 

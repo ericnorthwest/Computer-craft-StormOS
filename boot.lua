@@ -1,6 +1,4 @@
 -- StormOS boot entry point.
--- Keep loading explicit: CC:Tweaked exposes require(), but package may not
--- be present in the global environment. dofile() avoids package.path entirely.
 local ROOT = rawget(_G, "STORMOS_ROOT") or "/StormOS"
 
 local function centered(terminal, y, text, foreground, background)
@@ -14,6 +12,11 @@ end
 
 local function bootSplash()
     local terminal = term.current()
+    -- Use a finer monitor text scale when supported.
+    if type(terminal.setTextScale) == "function" then
+        pcall(terminal.setTextScale, 0.5)
+    end
+
     local width, height = terminal.getSize()
     terminal.setCursorBlink(false)
     terminal.setBackgroundColor(colors.black)
@@ -21,7 +24,7 @@ local function bootSplash()
     terminal.clear()
 
     centered(terminal, math.max(2, math.floor(height / 2) - 2), "STORMOS", colors.white, colors.black)
-    centered(terminal, math.max(3, math.floor(height / 2)), "PERSONAL COMPUTER ENVIRONMENT", colors.lightBlue, colors.black)
+    centered(terminal, math.max(3, math.floor(height / 2)), "PROGRAM MANAGER", colors.lightBlue, colors.black)
 
     local barWidth = math.max(8, math.min(28, width - 8))
     local startX = math.floor((width - barWidth) / 2) + 1
@@ -61,8 +64,6 @@ end
 local ok, err = pcall(function()
     bootSplash()
 
-    -- Basalt's minified build is a self-contained module file.
-    -- Loading it with dofile avoids relying on the global package table.
     local basaltPath = fs.combine(ROOT, "lib/basalt.lua")
     if not fs.exists(basaltPath) then
         error("Basalt library not found at " .. basaltPath .. ". Run the StormOS installer again.")
@@ -72,18 +73,12 @@ local ok, err = pcall(function()
         error("Basalt did not return a valid library table.")
     end
 
-    -- StormOS core modules are also loaded by absolute path. This makes boot
-    -- independent of package.path and of the directory CraftOS started in.
     local desktopPath = fs.combine(ROOT, "core/desktop.lua")
     local desktop = dofile(desktopPath)
     if type(desktop) ~= "table" or type(desktop.start) ~= "function" then
         error("StormOS desktop module is invalid.")
     end
-
-    desktop.start({
-        root = ROOT,
-        basalt = basalt,
-    })
+    desktop.start({ root = ROOT, basalt = basalt })
 end)
 
 if not ok then showFatal(err) end

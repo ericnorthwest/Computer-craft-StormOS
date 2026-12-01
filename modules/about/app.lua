@@ -4,11 +4,10 @@ return function(ctx)
     local lines = {
         { "StormOS", colors.blue },
         { "Personal Computer Environment", colors.black },
-        { "Version: development build", colors.black },
+        { "Version: development", colors.black },
         { "GUI: Basalt 2.5", colors.black },
-        { "Runtime: CC:Tweaked / CraftOS", colors.black },
-        { "Applications are loaded from /modules.", colors.gray },
-        { "Basalt is distributed under the MIT License.", colors.gray },
+        { "Runtime: CC:Tweaked", colors.black },
+        { "Modules: /modules/", colors.gray },
     }
 
     for index, entry in ipairs(lines) do

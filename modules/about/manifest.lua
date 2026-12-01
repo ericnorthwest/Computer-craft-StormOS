@@ -1,8 +1,8 @@
 return {
     id = "about",
-    name = "About StormOS",
-    icon = "i",
+    name = "About",
+    icon = "?",
     description = "System information and credits.",
     order = 5,
-    window = { width = 37, height = 12 },
+    window = { width = 30, height = 10 },
 }
