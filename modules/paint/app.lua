@@ -16,8 +16,7 @@ return function(ctx)
         foreground = colors.blue,
     })
 
-    local cells = {}
-    local paletteButtons = {}
+    local cells, paletteButtons = {}, {}
 
     local function setSelected(color)
         selected = color
@@ -31,26 +30,18 @@ return function(ctx)
         local column = (index - 1) % 8
         local row = math.floor((index - 1) / 8)
         local button = frame:addButton({
-            x = 2 + column * 4,
-            y = 3 + row * 2,
-            width = 3,
-            height = 1,
-            text = " ",
-            background = color,
-            foreground = colors.black,
+            x = 2 + column * 4, y = 3 + row * 2,
+            width = 3, height = 1, text = " ",
+            background = color, foreground = colors.black,
         })
         button:onClick(function() setSelected(color) end)
         table.insert(paletteButtons, button)
     end
 
     local clear = frame:addButton({
-        x = math.max(2, width - 9),
-        y = 2,
-        width = 8,
-        height = 1,
-        text = "Clear",
-        background = colors.gray,
-        foreground = colors.black,
+        x = math.max(2, width - 9), y = 2,
+        width = 8, height = 1, text = "Clear",
+        background = colors.lightGray, foreground = colors.black,
     })
     clear:onClick(function()
         for _, cell in ipairs(cells) do cell.background = colors.black end
@@ -62,13 +53,9 @@ return function(ctx)
     for row = 1, rows do
         for column = 1, columns do
             local cell = frame:addButton({
-                x = 2 + (column - 1) * 3,
-                y = 7 + row,
-                width = 2,
-                height = 1,
-                text = " ",
-                background = colors.black,
-                foreground = colors.white,
+                x = 2 + (column - 1) * 3, y = 7 + row,
+                width = 2, height = 1, text = " ",
+                background = colors.black, foreground = colors.white,
             })
             cell:onClick(function(self) self.background = selected end)
             table.insert(cells, cell)

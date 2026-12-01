@@ -4,5 +4,5 @@ return {
     icon = "?",
     description = "System information and credits.",
     order = 5,
-    window = { width = 30, height = 10 },
+    window = { width = 38, height = 12 },
 }

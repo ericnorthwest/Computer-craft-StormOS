@@ -4,5 +4,5 @@ return {
     icon = "T",
     description = "A compact StormOS command terminal.",
     order = 2,
-    window = { width = 34, height = 12 },
+    window = { width = 42, height = 15 },
 }

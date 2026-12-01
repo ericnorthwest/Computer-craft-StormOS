@@ -4,5 +4,5 @@ return {
     icon = "W",
     description = "Welcome to the StormOS desktop.",
     order = 1,
-    window = { width = 32, height = 10 },
+    window = { width = 36, height = 12 },
 }

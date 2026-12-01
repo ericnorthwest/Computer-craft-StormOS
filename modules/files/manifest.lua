@@ -4,5 +4,5 @@ return {
     icon = "F",
     description = "Browse the computer filesystem.",
     order = 4,
-    window = { width = 36, height = 13 },
+    window = { width = 42, height = 15 },
 }

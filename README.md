@@ -1,16 +1,15 @@
 # StormOS
 
-A modular CC:Tweaked desktop environment with a classic Windows 3.1 / Program Manager-inspired interface.
+A modular CC:Tweaked desktop environment with a clean Windows 3.1 / Program Manager-inspired interface.
 
-## Current design
+## Visual design
 
-- Teal desktop palette and classic gray panels.
-- Navy title bars and compact framed windows.
-- Program Manager with File, Options, Window, and Help menus.
-- Small application icons arranged in the Main program group.
-- Compact windows with minimize, close, and drag controls.
-- Basalt 2.5 handles widgets, focus, clicks, and monitor touch events.
-- On monitors that support it, StormOS selects text scale 0.5 for a denser desktop.
+- Teal desktop with a centered Program Manager window.
+- Classic gray surfaces, navy title bars, and white/gray raised edges.
+- Compact File / Options / Window / Help menus.
+- Program icons spaced into a 3-column grid rather than a single row.
+- App windows use clear title bars, subtle offset shadows, and draggable title regions.
+- App window sizes are tuned for readability at monitor text scale 0.5.
 
 ## Install
 
@@ -35,8 +34,6 @@ monitor <side> stormos
 ## Applications
 
 Terminal, StormPaint, Files, Welcome, and About are discovered from modules/<id>/manifest.lua and modules/<id>/app.lua.
-
-See docs/APP_DEVELOPMENT.md for the application API.
 
 ## Dependencies
 

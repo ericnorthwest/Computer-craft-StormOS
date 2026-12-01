@@ -9,7 +9,7 @@ return function(ctx)
     })
     frame:addLabel({
         x = 2, y = 3, width = width - 3, height = 2,
-        text = "A modular desktop for CC:Tweaked.\nSelect a program from the Main group.",
+        text = "A modular desktop for CC:Tweaked.\nChoose a program from the Main group.",
         foreground = colors.black,
     })
     frame:addLabel({
@@ -18,9 +18,9 @@ return function(ctx)
         foreground = colors.gray,
     })
     local button = frame:addButton({
-        x = 2, y = 7, width = math.min(18, width - 3), height = 1,
+        x = 2, y = 8, width = math.min(18, width - 3), height = 1,
         text = "Open Terminal",
-        background = colors.gray,
+        background = colors.lightGray,
         foreground = colors.black,
     })
     button:onClick(function() ctx.openApp("terminal") end)

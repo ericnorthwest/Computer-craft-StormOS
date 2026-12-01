@@ -1,16 +1,15 @@
--- Compact classic window manager for the StormOS Program Manager.
--- Uses only baseline Basalt frame/button operations (no addBorder extension).
+-- Classic compact windows for StormOS.
+-- Uses baseline Basalt Frame/Button widgets only.
 local WindowManager = {}
 WindowManager.__index = WindowManager
 
-local function addBevel(parent, x, y, width, height, highlight, shadow, z)
+local function addBevel(parent, x, y, width, height, highlight, shadow)
     if width < 2 or height < 2 then return end
-    -- Border strips must remain behind text and controls.
-    local level = 1
-    parent:addFrame({ x = x, y = y, width = width, height = 1, background = highlight, foreground = highlight, z = level })
-    parent:addFrame({ x = x, y = y + 1, width = 1, height = height - 1, background = highlight, foreground = highlight, z = level })
-    parent:addFrame({ x = x + 1, y = y + height - 1, width = width - 1, height = 1, background = shadow, foreground = shadow, z = level })
-    parent:addFrame({ x = x + width - 1, y = y + 1, width = 1, height = height - 2, background = shadow, foreground = shadow, z = level })
+    local z = 1
+    parent:addFrame({ x = x, y = y, width = width, height = 1, background = highlight, foreground = highlight, z = z })
+    parent:addFrame({ x = x, y = y + 1, width = 1, height = height - 1, background = highlight, foreground = highlight, z = z })
+    parent:addFrame({ x = x + 1, y = y + height - 1, width = width - 1, height = 1, background = shadow, foreground = shadow, z = z })
+    parent:addFrame({ x = x + width - 1, y = y + 1, width = 1, height = height - 2, background = shadow, foreground = shadow, z = z })
 end
 
 function WindowManager.new(root, theme, loader, basalt)
@@ -97,8 +96,8 @@ function WindowManager:open(id)
     local manifest = loaded.manifest
     local requested = manifest.window or {}
     local rootWidth, rootHeight = self.root:getWidth(), self.root:getHeight()
-    local width = math.min(requested.width or 32, math.max(18, rootWidth - 4))
-    local height = math.min(requested.height or 10, math.max(7, rootHeight - 3))
+    local width = math.min(requested.width or 36, math.max(18, rootWidth - 4))
+    local height = math.min(requested.height or 12, math.max(7, rootHeight - 3))
     width = math.min(width, rootWidth)
     height = math.min(height, rootHeight)
 
@@ -126,10 +125,11 @@ function WindowManager:open(id)
         foreground = self.theme.panelText,
         draggable = true,
         draggingMap = {
-            { x = 1, y = 1, width = math.max(1, width - 5), height = 1 },
+            -- The title bar is on row 2 because row 1 is the raised frame edge.
+            { x = 2, y = 2, width = math.max(1, width - 7), height = 1 },
         },
     })
-    addBevel(win, 1, 1, width, height, self.theme.highlight, self.theme.shadow, self.z + 10)
+    addBevel(win, 1, 1, width, height, self.theme.highlight, self.theme.shadow)
 
     local titleBar = win:addFrame({
         x = 2, y = 2,
