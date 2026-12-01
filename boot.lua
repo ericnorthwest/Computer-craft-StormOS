@@ -81,7 +81,7 @@ local function drawGraphicsSplash()
         rect(panelX, panelY, panelW, 5, colors.blue)
         rect(panelX, panelY + panelH - 2, panelW, 2, colors.gray)
 
-        local scale = math.max(2, math.min(5, math.floor(math.min(width / 75, height / 30))))
+        local scale = math.max(1, math.min(5, math.floor(math.min((panelW - 20) / 41, (panelH - 20) / 7))))
         local title = "STORMOS"
         local titleWidth = (#title * 6 - 1) * scale
         local titleX = math.floor((width - titleWidth) / 2)
