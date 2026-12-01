@@ -27,7 +27,7 @@ return function(ctx)
     end
 
     local close = frame:addButton({
-        x = math.max(2, width - 12), y = math.max(2, frame:getHeight() - 1),
+        x = math.max(2, width - 12), y = frame:getHeight(),
         width = 10, height = 1,
         text = "Close",
         background = colors.lightGray,

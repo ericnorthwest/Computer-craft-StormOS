@@ -212,8 +212,8 @@ function Desktop.start(options)
     local groupWidth = group:getWidth()
     local groupHeight = group:getHeight()
     local tileWidth = math.min(16, math.max(12, groupWidth - 4))
-    local tileHeight = 2
-    local columnGap, rowGap = 2, 2
+    local tileHeight = 3
+    local columnGap, rowGap = 2, 1
     local columns = math.max(1, math.floor((groupWidth - 4) / (tileWidth + columnGap)))
     columns = math.min(columns, 3)
     local maxRows = math.max(1, math.floor((groupHeight - 6) / (tileHeight + rowGap)))
@@ -223,12 +223,16 @@ function Desktop.start(options)
         local column = slot % columns
         local row = math.floor(slot / columns)
         if row < maxRows then
+            local tileX = 2 + column * (tileWidth + columnGap)
+            local tileY = 4 + row * (tileHeight + rowGap)
+            -- Raised outer edge with a standard clickable Basalt Button inside.
+            addBevel(group, tileX, tileY, tileWidth, tileHeight, theme.highlight, theme.shadow)
             local button = group:addButton({
-                x = 2 + column * (tileWidth + columnGap),
-                y = 4 + row * (tileHeight + rowGap),
-                width = tileWidth,
-                height = tileHeight,
-                text = shorten("[" .. (app.icon or "*") .. "] " .. app.name, tileWidth),
+                x = tileX + 1,
+                y = tileY + 1,
+                width = tileWidth - 2,
+                height = 1,
+                text = shorten("[" .. (app.icon or "*") .. "] " .. app.name, tileWidth - 2),
                 background = theme.button,
                 foreground = theme.buttonText,
             })
