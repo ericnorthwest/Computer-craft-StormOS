@@ -5,7 +5,8 @@ WindowManager.__index = WindowManager
 
 local function addBevel(parent, x, y, width, height, highlight, shadow, z)
     if width < 2 or height < 2 then return end
-    local level = z or 20
+    -- Border strips must remain behind text and controls.
+    local level = 1
     parent:addFrame({ x = x, y = y, width = width, height = 1, background = highlight, foreground = highlight, z = level })
     parent:addFrame({ x = x, y = y + 1, width = 1, height = height - 1, background = highlight, foreground = highlight, z = level })
     parent:addFrame({ x = x + 1, y = y + height - 1, width = width - 1, height = 1, background = shadow, foreground = shadow, z = level })
