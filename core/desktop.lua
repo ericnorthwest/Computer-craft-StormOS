@@ -1,8 +1,5 @@
 -- StormOS desktop built with Basalt widgets and its event router.
-local Theme = require("core.theme")
-local Loader = require("core.app_loader")
-local WindowManager = require("core.window_manager")
-
+-- Modules are loaded by explicit paths so the OS does not need package.path.
 local Desktop = {}
 
 local function addText(parent, x, y, width, text, foreground, background)
@@ -13,6 +10,11 @@ local function addText(parent, x, y, width, text, foreground, background)
 end
 
 function Desktop.start(options)
+    local rootPath = options.root
+    local Theme = dofile(fs.combine(rootPath, "core/theme.lua"))
+    local Loader = dofile(fs.combine(rootPath, "core/app_loader.lua"))
+    local WindowManager = dofile(fs.combine(rootPath, "core/window_manager.lua"))
+
     local basalt = options.basalt
     local root = basalt.getMainFrame()
     local width, height = root:getWidth(), root:getHeight()
@@ -23,7 +25,7 @@ function Desktop.start(options)
 
     addText(root, 2, 1, math.max(10, width - 3), "StormOS Desktop", colors.white, theme.desktop)
 
-    local loader = Loader.new(options.root)
+    local loader = Loader.new(rootPath)
     local manager = WindowManager.new(root, theme, loader, basalt)
 
     local taskbar = root:addFrame({
@@ -97,10 +99,11 @@ function Desktop.start(options)
             })
             button:onClick(function()
                 startMenu.visible = false
-                local ok = manager:open(app.id)
-                if not ok then
+                local opened, openError = manager:open(app.id)
+                if not opened then
                     addText(root, 2, 2, math.max(10, width - 4),
-                        "Cannot launch " .. app.name, colors.red, colors.black)
+                        "Cannot launch " .. app.name .. ": " .. tostring(openError),
+                        colors.red, colors.black)
                 end
             end)
             menuY = menuY + 1
@@ -120,8 +123,11 @@ function Desktop.start(options)
             foreground = colors.black,
         })
         button:onClick(function()
-            local ok = manager:open(app.id)
-            if not ok then button.text = "Error: " .. app.name end
+            local opened, openError = manager:open(app.id)
+            if not opened then
+                button.text = "Error: " .. app.name
+                printError(openError)
+            end
         end)
 
         iconY = iconY + 3

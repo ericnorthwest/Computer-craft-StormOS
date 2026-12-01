@@ -1,4 +1,6 @@
 -- StormOS boot entry point.
+-- Keep loading explicit: CC:Tweaked exposes require(), but package may not
+-- be present in the global environment. dofile() avoids package.path entirely.
 local ROOT = rawget(_G, "STORMOS_ROOT") or "/StormOS"
 
 local function centered(terminal, y, text, foreground, background)
@@ -59,11 +61,25 @@ end
 local ok, err = pcall(function()
     bootSplash()
 
-    package.path = ROOT .. "/lib/?.lua;" .. ROOT .. "/?.lua;" ..
-        ROOT .. "/?/init.lua;" .. package.path
+    -- Basalt's minified build is a self-contained module file.
+    -- Loading it with dofile avoids relying on the global package table.
+    local basaltPath = fs.combine(ROOT, "lib/basalt.lua")
+    if not fs.exists(basaltPath) then
+        error("Basalt library not found at " .. basaltPath .. ". Run the StormOS installer again.")
+    end
+    local basalt = dofile(basaltPath)
+    if type(basalt) ~= "table" or type(basalt.getMainFrame) ~= "function" then
+        error("Basalt did not return a valid library table.")
+    end
 
-    local basalt = require("basalt")
-    local desktop = require("core.desktop")
+    -- StormOS core modules are also loaded by absolute path. This makes boot
+    -- independent of package.path and of the directory CraftOS started in.
+    local desktopPath = fs.combine(ROOT, "core/desktop.lua")
+    local desktop = dofile(desktopPath)
+    if type(desktop) ~= "table" or type(desktop.start) ~= "function" then
+        error("StormOS desktop module is invalid.")
+    end
+
     desktop.start({
         root = ROOT,
         basalt = basalt,
