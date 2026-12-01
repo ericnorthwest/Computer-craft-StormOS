@@ -27,7 +27,8 @@ local function say(text)
 end
 
 local function writeFile(path, content)
-    fs.makeDir(fs.getDir(path))
+    local directory = fs.getDir(path)
+    if directory ~= "" then fs.makeDir(directory) end
     local handle, err = fs.open(path, "w")
     if not handle then error("Cannot write " .. path .. ": " .. tostring(err), 0) end
     handle.write(content)
@@ -101,6 +102,7 @@ end
 
 say("Installing files...")
 fs.makeDir(target)
+fs.makeDir(target .. "/lib")
 for _, relative in ipairs(FILES) do
     local source = stage .. "/" .. relative
     local destination = target .. "/" .. relative
